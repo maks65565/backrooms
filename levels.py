@@ -1,36 +1,28 @@
-"""Уровни: 30 именных тем со своей планировкой, светом, опасностью и монстрами.
-
-Дальше (с 30-го) темы повторяются с приставкой «Глубины», а сложность растёт.
-"""
 from dataclasses import dataclass, field
-
 import settings as S
 
 ALL_ROOMS = ("plain", "hall", "office", "storage", "server", "lockers",
              "break", "lobby", "archive")
 
-
 @dataclass(frozen=True)
 class Theme:
     name: str
-    tint: tuple                # множитель цвета текстур (R, G, B)
-    rooms: dict                # множители шансов типов комнат
-    lamps: tuple               # (доля горящих, доля мигающих); остальные мертвы
-    decals: float              # множитель плотности грязи/луж на полу
-    walls: tuple               # шансы (рваные обои, трубы, вентиляция)
-    monsters: dict             # {ключ монстра: вес}
-    hazard: str = "none"       # none / flood / fog / blackout / steam / cold
-    light: float = 1.0         # множитель радиуса света вокруг игрока
-    bonus: int = 0             # лишние монстры на уровне
-    friend: float = 0.0        # шанс встретить Зануду
+    tint: tuple
+    rooms: dict
+    lamps: tuple
+    decals: float
+    walls: tuple
+    monsters: dict
+    hazard: str = "none"
+    light: float = 1.0
+    bonus: int = 0
+    friend: float = 0.0
     faceling_hostile: bool = False
-
 
 def T(name, tint, rooms, lamps, decals, walls, monsters, hazard="none",
       light=1.0, bonus=0, friend=0.0, fh=False):
     return Theme(name, tint, rooms, lamps, decals, walls, monsters, hazard,
                  light, bonus, friend, fh)
-
 
 THEMES = [
     T("Жёлтые комнаты", (1.00, 1.00, 1.00), {"plain": 2, "office": 1}, (.72, .20), 1.0, (.10, .04, .02),
@@ -95,7 +87,6 @@ THEMES = [
       {"smiler": 2, "split_face": 2, "deathmoth": 2, "faceling": 2, "partygoer": 2}, "blackout", bonus=2, fh=True),
 ]
 
-
 @dataclass(frozen=True)
 class LevelConfig:
     number: int
@@ -108,7 +99,7 @@ class LevelConfig:
     entity_speed_mult: float
     flashlight_drain_mult: float
     ambient_radius: float
-    bacteria_delay: float       # через сколько секунд на карте появляется Бактерия
+    bacteria_delay: float
     theme: Theme = field(compare=False)
 
     @property
@@ -119,18 +110,14 @@ class LevelConfig:
     def hazard(self):
         return self.theme.hazard
 
-
 def get_level(n):
-    """Конфиг уровня n (0, 1, 2, ...)."""
     n = max(0, int(n))
     th = THEMES[n % len(THEMES)]
     name = th.name if n < len(THEMES) else "Глубины · " + th.name
-
     size = min(S.MAP_W + 8 * n, S.MAP_MAX) | 1
     area = size * size
     density = S.BATTERY_COUNT / (S.MAP_W * S.MAP_H) * max(0.5, 1.0 - 0.04 * n)
     batteries = max(12, min(64, round(area * density)))
-
     return LevelConfig(
         number=n, name=name, tint=th.tint, map_w=size, map_h=size,
         battery_count=batteries,
@@ -141,7 +128,6 @@ def get_level(n):
         bacteria_delay=max(40.0, 180.0 - 5.0 * n),
         theme=th,
     )
-
 
 if __name__ == "__main__":
     for i in (0, 4, 9, 16, 22, 27, 29, 30):

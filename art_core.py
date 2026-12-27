@@ -1,9 +1,3 @@
-"""Общее ядро для векторной отрисовки спрайтов (numpy): примитивы и холст.
-
-Холст 128x128, вид строго сверху. Свет падает сверху-слева. Фигуры
-описываются знаковыми расстояниями (< 0 — внутри) и красятся слоями
-с объёмным затенением, подсветкой по краю и бликами.
-"""
 import numpy as np
 
 N = 128
@@ -13,17 +7,14 @@ Y = _Y + 0.5
 _L = np.array([-0.55, -0.70, 0.62])
 LIGHT = _L / np.linalg.norm(_L)
 
-
 def circle(cx, cy, r):
     return np.hypot(X - cx, Y - cy) - r
-
 
 def ellipse(cx, cy, rx, ry, ang=0.0):
     c, s = np.cos(ang), np.sin(ang)
     dx, dy = X - cx, Y - cy
     u, v = dx * c + dy * s, -dx * s + dy * c
     return (np.hypot(u / rx, v / ry) - 1.0) * min(rx, ry)
-
 
 def capsule(ax, ay, bx, by, ra, rb=None):
     rb = ra if rb is None else rb
@@ -32,18 +23,14 @@ def capsule(ax, ay, bx, by, ra, rb=None):
     r = ra + (rb - ra) * t
     return np.hypot(X - (ax + t * abx), Y - (ay + t * aby)) - r
 
-
 def union(*ds):
     return np.minimum.reduce(ds)
-
 
 def smooth_union(a, b, k):
     h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1)
     return b * (1 - h) + a * h - k * h * (1 - h)
 
-
 def limb(points, r0, r1):
-    """Цепочка капсул с плавно меняющимся радиусом."""
     n = len(points) - 1
     parts = []
     for i in range(n):
@@ -53,11 +40,8 @@ def limb(points, r0, r1):
         parts.append(capsule(ax, ay, bx, by, ra, rb))
     return union(*parts)
 
-
 def my(points):
-    """Зеркало точек по горизонтальной оси (вторая половина тела)."""
     return [(x, N - y) for x, y in points]
-
 
 def noise(seed, cell=10, smooth=3):
     r = np.random.default_rng(seed)
@@ -66,10 +50,9 @@ def noise(seed, cell=10, smooth=3):
         a = (a + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 5.0
     return a / (np.abs(a).max() + 1e-9)
 
-
 class Canvas:
     def __init__(self):
-        self.p = np.zeros((N, N, 3))      # цвет с предумноженной альфой
+        self.p = np.zeros((N, N, 3))
         self.a = np.zeros((N, N))
 
     def shadow(self, sdf, dx=4, dy=5, soft=6.0, strength=0.42):

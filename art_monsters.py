@@ -1,64 +1,30 @@
-"""Спрайты канонических сущностей Закулисий — вид строго сверху, взгляд вправо (+X).
-
-Холст 128x128 (RGBA). Движок вращает спрайт по направлению движения и
-масштабирует до MonsterType.size_px. Спрайты *_glow — светящиеся детали
-(глаза, ухмылка), они рисуются поверх темноты с аддитивным смешиванием.
-Лицо у монстров повёрнуто в сторону движения: на виде сверху оно «лежит» на
-передней половине головы.
-"""
 import numpy as np
-
 from art_core import (N, X, Y, Canvas, capsule, circle, ellipse, limb, my,
                       noise, smooth_union, union)
 
-
 def _both(points):
-    """Точки и их зеркальное отражение (левая/правая сторона)."""
     return points, my(points)
 
-
-# ==========================================================================
-# БАКТЕРИЯ («Форма жизни») — тонкий силуэт на проволочных ломаных конечностях,
-# круглая голова с полями, как у шляпы
-# ==========================================================================
 def paint_bacteria():
     c = Canvas()
-    body, rim, wire = (11, 11, 13), (176, 168, 110), (214, 206, 150)
-    torso = capsule(36, 66, 72, 62, 2.8, 2.0)
-    neck = capsule(72, 62, 82, 58, 1.6, 1.4)
-    loop = np.abs(ellipse(92, 55, 14, 9.5, 0.55)) - 1.5            # асимметричная голова-петля
-    loop2 = np.abs(ellipse(97, 63, 6.5, 4.5, -0.45)) - 1.1
-    bulb = circle(84, 53, 2.6)
-    limbs = [
-        limb([(70, 60), (76, 42), (70, 24), (86, 12), (76, 2)], 1.7, 0.6),        # рука вверх-в сторону
-        limb([(66, 64), (60, 82), (74, 96), (66, 114), (86, 126)], 1.7, 0.6),     # рука вниз-в сторону
-        limb([(44, 62), (30, 46), (12, 40), (8, 20), (22, 6)], 2.0, 0.6),         # нога вверх
-        limb([(40, 66), (34, 84), (18, 92), (14, 110), (2, 118)], 1.9, 0.6),      # нога вниз
-        limb([(70, 62), (92, 74), (106, 70), (122, 86)], 1.3, 0.5),               # лишняя рука вперёд
-    ]
-    c.shadow(union(torso, neck, loop, loop2, bulb, *limbs), strength=0.32)
-    for l in limbs:
-        c.layer(l, body, depth=2, ambient=0.45, spec=0.6, rim=rim, rim_k=1.0)
-        c.flat(l + 0.9, wire, alpha=0.16, clip=l - 0.1)
-    c.layer(torso, body, depth=2.8, ambient=0.42, spec=0.6, rim=rim, rim_k=0.9)
-    for x in range(42, 70, 6):                                  # перекладины рёбер
-        c.flat(capsule(x, 62, x, 69, 0.6), wire, alpha=0.4, clip=torso)
-    c.layer(neck, body, depth=1.6, ambient=0.5)
-    c.layer(bulb, body, depth=2.6, ambient=0.45, spec=0.8)
-    for l in (loop, loop2):
-        c.layer(l, body, depth=1.5, ambient=0.45, spec=0.7, rim=rim, rim_k=0.9)
+    black = (14, 14, 16)
+    torso = ellipse(64, 50, 11, 17, 0.30)
+    head = circle(71, 32, 7.5)
+    arms = [limb([(58, 44), (42, 56), (38, 76)], 3.4, 1.4),
+            limb([(72, 46), (88, 58), (92, 78)], 3.4, 1.4)]
+    legs = [limb([(58, 64), (52, 84), (50, 104)], 4.2, 2.0),
+            limb([(70, 64), (78, 84), (80, 104)], 4.2, 2.0)]
+    body = union(torso, head, *arms, *legs)
+    refl = np.roll(body, 26, axis=0)
+    c.glow(refl, (26, 26, 30), 0.55, 7.0)
+    c.layer(body, black, depth=1e9, ambient=1.0, grain=0.06, seed=3)
     return c.result()
 
-
-# ==========================================================================
-# СМАЙЛЕР — огромное чёрное «облако»: белые глаза, красно-оранжевая ухмылка
-# ==========================================================================
 def _smiler_face():
     eyes = union(circle(70, 53, 5.2), circle(70, 75, 5.2))
     outer = ellipse(88, 64, 13, 21)
-    grin = np.maximum(outer, -ellipse(83, 64, 13, 21))     # улыбка выпуклая вперёд
+    grin = np.maximum(outer, -ellipse(83, 64, 13, 21))
     return eyes, grin
-
 
 def paint_smiler():
     c = Canvas()
@@ -66,7 +32,7 @@ def paint_smiler():
     cloud = circle(62, 64, 34) + 5.5 * noise(11, 11)
     wisp = circle(62, 64, 41) + 9.0 * noise(12, 14, smooth=4)
     puffs = union(circle(34, 40, 14), circle(32, 88, 15), circle(52, 24, 12), circle(52, 104, 12)) + 3 * noise(13, 8)
-    c.layer(wisp, (6, 6, 9), depth=30, ambient=0.9, alpha=0.5)                      # дымные края
+    c.layer(wisp, (6, 6, 9), depth=30, ambient=0.9, alpha=0.5)
     c.layer(smooth_union(cloud, puffs, 8), body, depth=26, ambient=0.55, rim=rim, rim_k=0.35, grain=0.05, seed=1)
     c.layer(circle(66, 64, 22) + 2 * noise(14, 7), (14, 14, 18), depth=18, ambient=0.6, alpha=0.7)
     eyes, grin = _smiler_face()
@@ -74,11 +40,10 @@ def paint_smiler():
     c.layer(eyes, (255, 255, 255), depth=4.4, ambient=0.9)
     c.glow(grin, (255, 110, 50), 0.4, 6.0)
     c.flat(grin, (226, 70, 38))
-    for yy in np.arange(50, 79, 3.4):                        # зубы
+    for yy in np.arange(50, 79, 3.4):
         c.flat(capsule(80, yy, 99, yy, 1.4), (255, 226, 182), clip=grin)
     c.flat(np.abs(grin) - 1.0, (170, 40, 26), alpha=0.7)
     return c.result()
-
 
 def paint_smiler_glow():
     c = Canvas()
@@ -90,10 +55,6 @@ def paint_smiler_glow():
         c.flat(capsule(80, yy, 99, yy, 1.5), (255, 226, 182), clip=grin)
     return c.result()
 
-
-# ==========================================================================
-# СМЕРТОМОТЫЛЁК — кремовые крылья в тёмных пятнах, рыжий низ
-# ==========================================================================
 def paint_deathmoth():
     c = Canvas()
     cream, orange, spot, fur = (236, 230, 210), (196, 124, 72), (36, 32, 28), (150, 112, 84)
@@ -113,7 +74,7 @@ def paint_deathmoth():
     for (up, lo), s in zip(wings, (1, -1)):
         c.layer(lo, orange, depth=9, ambient=0.55, rim=rimc, rim_k=0.35, grain=0.03, seed=40 + s)
         c.layer(up, cream, depth=11, ambient=0.55, rim=rimc, rim_k=0.4, grain=0.03, seed=42 + s)
-        for _ in range(30):                                  # тёмные пятна
+        for _ in range(30):
             sx, sy = rng.uniform(26, 90), 64 + s * rng.uniform(10, 50)
             c.flat(circle(sx, sy, rng.uniform(1.2, 3.0)), spot, alpha=0.9, clip=union(up, lo))
     c.layer(abdomen, fur, depth=6, ambient=0.5, rim=rimc, rim_k=0.5, grain=0.05, seed=44)
@@ -124,10 +85,6 @@ def paint_deathmoth():
         c.layer(ant, (70, 56, 44), depth=1.2, ambient=0.6)
     return c.result()
 
-
-# ==========================================================================
-# РАССЕЧЁННЫЙ (Split-Face) — серый, мускулистый, тело и голова рассечены кровавой щелью
-# ==========================================================================
 def paint_split_face():
     c = Canvas()
     skin, vein, blood, rimc = (152, 152, 154), (126, 96, 98), (128, 22, 28), (230, 235, 245)
@@ -143,7 +100,7 @@ def paint_split_face():
         hands.append(ellipse(hx + 3, hy, 7, 5))
         for ang in (-0.5, -0.15, 0.2, 0.55):
             fingers.append(capsule(hx + 6, hy, hx + 6 + 13 * np.cos(ang), hy + s * 12 * np.sin(ang), 1.8, 0.7))
-    cut = union(capsule(24, 64, 80, 64, 3.6, 3.0), capsule(80, 64, 100, 64, 3.0, 1.6))   # расщелина от головы по телу
+    cut = union(capsule(24, 64, 80, 64, 3.6, 3.0), capsule(80, 64, 100, 64, 3.0, 1.6))
     allb = union(shoulders, torso, head, *arms, *hands, *fingers)
     c.shadow(allb, strength=0.45)
     c.layer(body_all, skin, depth=18, ambient=0.5, rim=rimc, rim_k=0.3, grain=0.04, seed=4)
@@ -157,20 +114,16 @@ def paint_split_face():
         c.layer(f, (176, 120, 120), depth=1.8, ambient=0.55)
     c.layer(head, skin, depth=13, ambient=0.5, rim=rimc, rim_k=0.3, grain=0.03, seed=6)
     shape = union(body_all, head)
-    c.flat(cut + 4.5, blood, alpha=0.3, clip=shape)                                  # кровь вокруг
+    c.flat(cut + 4.5, blood, alpha=0.3, clip=shape)
     c.layer(cut, blood, depth=3.4, ambient=0.5, clip=shape)
-    for x in np.arange(26, 99, 3.6):                                                  # зубы по краям расщелины
+    for x in np.arange(26, 99, 3.6):
         for sgn in (1, -1):
             w = 2.7 if x < 80 else 1.9
             c.flat(capsule(x, 64 + sgn * (w + 0.6), x + 0.8, 64 + sgn * 0.3, 1.2, 0.2), (240, 232, 218), clip=cut + 1.2)
-    for ey in (54.5, 73.5):                                                           # глаза-точки
+    for ey in (54.5, 73.5):
         c.flat(circle(90, ey, 2.3), (248, 248, 248))
     return c.result()
 
-
-# ==========================================================================
-# БЕЗЛИКИЙ — человек в сером костюме; на месте лица гладкая розовая кожа
-# ==========================================================================
 def paint_faceling():
     c = Canvas()
     suit, skin, hairc, collar = (140, 144, 152), (238, 172, 152), (22, 20, 22), (232, 224, 196)
@@ -184,27 +137,22 @@ def paint_faceling():
     tie = capsule(76, 64, 92, 64, 2.4, 3.4)
     c.shadow(union(shoulders, head, tie, *arms, *hands), strength=0.42)
     c.layer(shoulders, suit, depth=15, ambient=0.5, rim=(255, 255, 255), rim_k=0.2, grain=0.025, seed=8)
-    c.flat(capsule(30, 64, 56, 64, 0.5), (84, 86, 94), alpha=0.7, clip=shoulders)            # шов на спине
+    c.flat(capsule(30, 64, 56, 64, 0.5), (84, 86, 94), alpha=0.7, clip=shoulders)
     for s in (1, -1):
         c.flat(capsule(60, 64 + s * 8, 48, 64 + s * 18, 0.6), (96, 98, 106), alpha=0.6, clip=shoulders)
     for a in arms:
         c.layer(a, suit, depth=6, ambient=0.5, rim=(255, 255, 255), rim_k=0.2)
     for h in hands:
         c.layer(h, skin, depth=5, ambient=0.5)
-    c.layer(ellipse(58, 64, 6, 9), collar, depth=5, ambient=0.6)                              # воротник
+    c.layer(ellipse(58, 64, 6, 9), collar, depth=5, ambient=0.6)
     c.layer(head, hairc, depth=12, ambient=0.5, spec=0.25)
     c.layer(face, skin, depth=8, ambient=0.55, rim=(255, 220, 200), rim_k=0.25, clip=head + 1.0)
-    c.layer(tie, (112, 112, 120), depth=3, ambient=0.6)                                       # полосатый галстук
+    c.layer(tie, (112, 112, 120), depth=3, ambient=0.6)
     for x in np.arange(77, 93, 3.2):
         c.flat(np.abs(X - x) - 0.8, (40, 40, 52), alpha=0.85, clip=tie)
     return c.result()
 
-
-# ==========================================================================
-# ТУСОВЩИК — тощий, жёлто-оливковый, руки в стороны, красный шарик-сердце
-# ==========================================================================
 def _heart(cx, cy, size, phi):
-    """Сердце (неявная кривая), остриём повёрнутое на угол phi от направления «вниз»."""
     cs, sn = np.cos(phi), np.sin(phi)
     dx, dy = X - cx, Y - cy
     px, py = dx * cs + dy * sn, -dx * sn + dy * cs
@@ -212,7 +160,6 @@ def _heart(cx, cy, size, phi):
     f = (u ** 2 + v ** 2 - 1) ** 3 - u ** 2 * v ** 3
     gy, gx = np.gradient(f)
     return f / (np.hypot(gx, gy) + 1e-6)
-
 
 def paint_partygoer():
     c = Canvas()
@@ -239,17 +186,13 @@ def paint_partygoer():
     for f in fingers:
         c.layer(f, olive, depth=1.2, ambient=0.55)
     c.layer(head, olive, depth=9, ambient=0.5, rim=rimc, rim_k=0.45, grain=0.03, seed=54)
-    c.layer(ellipse(82, 64, 5, 5.6), (22, 20, 8), depth=5, ambient=0.5)                      # тёмный провал вместо лица
+    c.layer(ellipse(82, 64, 5, 5.6), (22, 20, 8), depth=5, ambient=0.5)
     c.flat(string, (236, 232, 220), alpha=0.9)
     c.shadow(heart, dx=5, dy=6, strength=0.3)
     c.layer(heart, (214, 30, 48), depth=12, ambient=0.5, spec=0.9, rim=(255, 140, 140), rim_k=0.5)
     c.flat(ellipse(96, 90, 4.2, 2.2, -0.8), (255, 224, 224), alpha=0.8, clip=heart)
     return c.result()
 
-
-# ==========================================================================
-# ЗАНУДА (Partypooper, Entity 68) — дружелюбный, в чёрном худи и синей маске
-# ==========================================================================
 def paint_partypooper():
     c = Canvas()
     hood, mask, rimc = (30, 30, 34), (62, 168, 190), (150, 150, 170)
@@ -263,23 +206,22 @@ def paint_partypooper():
     face = ellipse(82.5, 64, 7.6, 10.6)
     c.shadow(union(shoulders, body, head, *arms, *hands), strength=0.42)
     c.layer(smooth_union(shoulders, body, 8), hood, depth=16, ambient=0.5, rim=rimc, rim_k=0.35, grain=0.03, seed=61)
-    for s in (1, -1):                                         # складки на худи
+    for s in (1, -1):
         c.flat(capsule(30, 64 + s * 10, 52, 64 + s * 20, 0.7), (60, 60, 68), alpha=0.7, clip=shoulders)
     for a in arms:
         c.layer(a, hood, depth=7, ambient=0.5, rim=rimc, rim_k=0.35, grain=0.03, seed=62)
     for h in hands:
         c.layer(h, (20, 20, 24), depth=5, ambient=0.5, spec=0.4)
     c.layer(head, hood, depth=14, ambient=0.5, rim=rimc, rim_k=0.4, grain=0.03, seed=63)
-    for s in (1, -1):                                         # шнурки капюшона
+    for s in (1, -1):
         c.flat(capsule(86, 64 + s * 5, 66, 64 + s * 7, 0.7), (214, 214, 220), alpha=0.8, clip=head)
     c.layer(face, mask, depth=7, ambient=0.6, spec=0.4, rim=(190, 240, 250), rim_k=0.3, clip=head + 2.0)
-    for ey in (59.5, 68.5):                                   # глазницы и грустный рот
+    for ey in (59.5, 68.5):
         c.flat(circle(86, ey, 1.7), (10, 40, 50))
     c.flat(np.abs(ellipse(78.5, 64, 2.4, 4.2)) - 0.45, (176, 60, 70), alpha=0.9, clip=face)
-    for px_, py_ in ((81, 58), (85, 66), (80, 70), (84, 61)):                                   # розоватые пятна
-        c.flat(circle(px_, py_, 1.3), (232, 150, 172), alpha=0.85, clip=face)
+    for px, py_ in ((81, 58), (85, 66), (80, 70), (84, 61)):
+        c.flat(circle(px, py_, 1.3), (232, 150, 172), alpha=0.85, clip=face)
     return c.result()
-
 
 MONSTER_ASSETS = [
     ("sprites", "entity_bacteria", paint_bacteria),
